@@ -551,6 +551,8 @@ def periodic_resync_loop():
 
 SPAM_KEYWORDS = ["free money", "act now",
                  "wire transfer", "you have won", "crypto giveaway"]
+# Subjects starting with one of these (after leading whitespace) are spam.
+SPAM_EMOTES = ("🎁", "🔥", "🎉", "🏡", "🛒", "🎰")
 TRUSTED_DOMAINS = ["microsoft.com"]  # never flag these as spam
 
 # Each entry is a regex matched against the sender address. Matched
@@ -565,18 +567,27 @@ SPAM_DOMAINS = [
     "@" + re.escape("in2.getdrip.com") + "$",
     "@" + re.escape("hudzer.com") + "$",
     "^" + re.escape("doctolib-enquete.Fr."),
+    "^" + re.escape("geomaster@"),
     "@" + re.escape("affet.centerfordigitalart.com") + "$",
     "@" + re.escape("repellendusbvjhw.flexitwits.com") + "$",
     "@" + re.escape("metdomls.com") + "$",
     "@" + re.escape("clientes.partidasya.com") + "$",
     "@" + re.escape("contactimmobilier.net") + "$",
     "@" + re.escape("POpeMWHyY.org") + "$",
+    "@" + re.escape("kesendove.com") + "$",
     re.escape("horizoncompetences.com") + "$",
     re.escape("laformation.org") + "$",
     re.escape(".sbs") + "$",
     re.escape("xmfmwl.top") + "$",
     re.escape("immobilierenfrance.com") + "$",
     re.escape("jp.net") + "$",
+    re.escape("greermy.com") + "$",
+    re.escape("msgz.top") + "$",
+    re.escape("wwwshow.top") + "$",
+    re.escape("station.top") + "$",
+    re.escape("onereceive.org") + "$",
+    re.escape("liquid2d.com") + "$",
+    re.escape("universalpictures.nl") + "$",
     re.escape("hello_at_deepstash_com"),
     re.escape("SpinKong"),
 
@@ -685,7 +696,11 @@ def is_spam(message):
     if real_mail_pattern.search(sender) or missing_domain_extension_pattern.search(sender):
         return True, "Sender not matching email pattern"
 
-    subject = (message.get("subject") or "").lower()
+    raw_subject = (message.get("subject") or "").lstrip()
+    if raw_subject.startswith(SPAM_EMOTES) or raw_subject.endswith(SPAM_EMOTES):
+        return True, "Spam emoji at start of subject"
+
+    subject = raw_subject.lower()
     body_preview = (message.get("bodyPreview") or "").lower()
     text = f"{subject} {body_preview}"
 
